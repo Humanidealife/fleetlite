@@ -52,52 +52,56 @@ public sealed class DepotFlotteMemoire : IDepotFlotte
         [Id3] = 98_500,
     };
 
-    public IReadOnlyList<Vehicule> ListerVehicules()
+    // ── Les cinq méthodes de l'interface, désormais asynchrones ────────
+    public Task<IReadOnlyList<Vehicule>> ListerVehiculesAsync(CancellationToken ct)
     {
-        lock (_verrou) return _vehicules.ToList();
+        lock (_verrou) return Task.FromResult<IReadOnlyList<Vehicule>>(_vehicules.ToList());
     }
 
-    public DossierVehicule? TrouverDossier(Guid vehiculeId)
+    public Task<IReadOnlyList<DossierVehicule>> ListerDossiersAsync(CancellationToken ct)
     {
         lock (_verrou)
-        {
-            Vehicule? vehicule = _vehicules.FirstOrDefault(v => v.Id == vehiculeId);
-            if (vehicule is null) return null;
-
-            Contrat? contrat = _contrats.FirstOrDefault(c => c.VehiculeId == vehiculeId);
-            if (contrat is null) return null;
-
-            return new DossierVehicule(
-                vehicule,
-                contrat,
-                _couts.Where(c => c.VehiculeId == vehiculeId).ToList(),
-                _kilometrages.GetValueOrDefault(vehiculeId));
-        }
-    }
-
-    public IReadOnlyList<DossierVehicule> ListerDossiers()
-    {
-        lock (_verrou)   // le verrou de .NET est réentrant : l'appel imbriqué ci-dessous est sûr
         {
             var dossiers = new List<DossierVehicule>();
             foreach (Vehicule v in _vehicules)
             {
-                DossierVehicule? dossier = TrouverDossier(v.Id);
-                if (dossier is not null) dossiers.Add(dossier);
+                if (TrouverDossier(v.Id) is { } dossier) dossiers.Add(dossier);
             }
-            return dossiers;
+            return Task.FromResult<IReadOnlyList<DossierVehicule>>(dossiers);
         }
     }
 
-    public Cout? TrouverCout(Guid vehiculeId, Guid coutId)
+    public Task<DossierVehicule?> TrouverDossierAsync(Guid vehiculeId, CancellationToken ct)
     {
-        lock (_verrou)
-            return _couts.FirstOrDefault(c => c.VehiculeId == vehiculeId && c.Id == coutId);
+        lock (_verrou) return Task.FromResult(TrouverDossier(vehiculeId));
     }
 
-    public void AjouterCout(Cout cout)
+    public Task<Cout?> TrouverCoutAsync(Guid vehiculeId, Guid coutId, CancellationToken ct)
+    {
+        lock (_verrou)
+            return Task.FromResult(_couts.FirstOrDefault(c => c.VehiculeId == vehiculeId && c.Id == coutId));
+    }
+
+    public Task AjouterCoutAsync(Cout cout, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(cout);
         lock (_verrou) _couts.Add(cout);
+        return Task.CompletedTask;
+    }
+
+    // ── L'ancienne méthode publique devient une aide privée, appelée sous verrou ──
+    private DossierVehicule? TrouverDossier(Guid vehiculeId)
+    {
+        Vehicule? vehicule = _vehicules.FirstOrDefault(v => v.Id == vehiculeId);
+        if (vehicule is null) return null;
+
+        Contrat? contrat = _contrats.FirstOrDefault(c => c.VehiculeId == vehiculeId);
+        if (contrat is null) return null;
+
+        return new DossierVehicule(
+            vehicule,
+            contrat,
+            _couts.Where(c => c.VehiculeId == vehiculeId).ToList(),
+            _kilometrages.GetValueOrDefault(vehiculeId));
     }
 }

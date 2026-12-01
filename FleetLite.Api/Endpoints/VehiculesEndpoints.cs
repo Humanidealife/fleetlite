@@ -17,25 +17,32 @@ public static class VehiculesEndpoints
     }
 
     /// <summary>Liste les véhicules du parc.</summary>
-    internal static Ok<IReadOnlyList<VehiculeDto>> ListerVehicules(IDepotFlotte depot)
-        => TypedResults.Ok<IReadOnlyList<VehiculeDto>>(
-               depot.ListerVehicules().Select(v => v.VersDto()).ToList());
+    internal static async Task<Ok<IReadOnlyList<VehiculeDto>>> ListerVehicules(  
+        IDepotFlotte depot,                                                        
+        CancellationToken ct)                                                      
+    {
+        IReadOnlyList<Vehicule> vehicules = await depot.ListerVehiculesAsync(ct); 
+        return TypedResults.Ok<IReadOnlyList<VehiculeDto>>(
+            vehicules.Select(v => v.VersDto()).ToList());                          
+    }
 
     /// <summary>Lit un véhicule par son identifiant.</summary>
-    internal static Results<Ok<VehiculeDto>, NotFound> LireVehicule(Guid id, IDepotFlotte depot)
-        => depot.TrouverDossier(id) is { } dossier
+    internal static async Task<Results<Ok<VehiculeDto>, NotFound>> LireVehicule(  
+        Guid id, IDepotFlotte depot, CancellationToken ct)                        
+        => await depot.TrouverDossierAsync(id, ct) is { } dossier                 
             ? TypedResults.Ok(dossier.Vehicule.VersDto())
             : TypedResults.NotFound();
 
     /// <summary>Calcule la synthèse de coût total de détention d'un véhicule, alertes comprises.</summary>
-    internal static Results<Ok<SyntheseTcoDto>, NotFound> LireTco(
+    internal static async Task<Results<Ok<SyntheseTcoDto>, NotFound>> LireTco(    
         Guid id,
         IDepotFlotte depot,
         CalculTco calcul,
         MoteurAlertes moteur,
-        ILogger<Program> journal)
+        ILogger<Program> journal,                                                  
+        CancellationToken ct)                                                      
     {
-        if (depot.TrouverDossier(id) is not { } dossier)
+        if (await depot.TrouverDossierAsync(id, ct) is not { } dossier)           
         {
             journal.TcoVehiculeInconnu(id);
             return TypedResults.NotFound();

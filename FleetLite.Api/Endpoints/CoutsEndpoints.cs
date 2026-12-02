@@ -25,14 +25,15 @@ public static class CoutsEndpoints
     }
 
     /// <summary>Enregistre un coût (carburant, entretien, pneumatiques…) sur un véhicule.</summary>
-    internal static Results<Created<CoutDto>, NotFound, ValidationProblem> CreerCout(
+    internal static async Task<Results<Created<CoutDto>, NotFound, ValidationProblem>> CreerCout( 
         Guid id,
         CreationCoutDto corps,
         IDepotFlotte depot,
         IHorloge horloge,
-        ILogger<Program> journal)
+        ILogger<Program> journal,
+        CancellationToken ct)                                                      
     {
-        if (depot.TrouverDossier(id) is not { } dossier)
+        if (await depot.TrouverDossierAsync(id, ct) is not { } dossier)
             return TypedResults.NotFound();
 
         var erreurs = new Dictionary<string, string[]>();
@@ -79,7 +80,7 @@ public static class CoutsEndpoints
             return TypedResults.ValidationProblem(erreurs);
 
         var cout = new Cout(Guid.NewGuid(), id, corps.Date!.Value, nature, corps.Montant!.Value);
-        depot.AjouterCout(cout);
+        await depot.AjouterCoutAsync(cout, ct);                            
 
         journal.CoutAjoute(cout.Id, id, cout.Nature, cout.Montant);
 
@@ -89,8 +90,9 @@ public static class CoutsEndpoints
     }
 
     /// <summary>Lit un coût précis d'un véhicule.</summary>
-    internal static Results<Ok<CoutDto>, NotFound> LireCout(Guid id, Guid coutId, IDepotFlotte depot)
-        => depot.TrouverCout(id, coutId) is { } cout
+    internal static async Task<Results<Ok<CoutDto>, NotFound>> LireCout(          
+        Guid id, Guid coutId, IDepotFlotte depot, CancellationToken ct)          
+        => await depot.TrouverCoutAsync(id, coutId, ct) is { } cout             
             ? TypedResults.Ok(cout.VersDto())
             : TypedResults.NotFound();
 }

@@ -3,8 +3,6 @@ using FleetLite.Api.Donnees;
 using FleetLite.Domaine;
 
 using Microsoft.AspNetCore.Http.HttpResults;
-using System;
-using System.Collections.Generic;
 
 namespace FleetLite.Api.Endpoints;
 
@@ -26,10 +24,11 @@ public static class AlertesEndpoints
     }
 
     /// <summary>Liste les alertes de tout le parc, les plus graves d'abord.</summary>
-    internal static Results<Ok<PageDto<AlerteVehiculeDto>>, ValidationProblem> ListerAlertes(
+    internal static async Task<Results<Ok<PageDto<AlerteVehiculeDto>>, ValidationProblem>> ListerAlertes(
         IDepotFlotte depot,
         CalculTco calcul,
         MoteurAlertes moteur,
+        CancellationToken ct,                                                      
         string? niveau = null,
         int page = 1,
         int taille = TailleParDefaut)
@@ -57,8 +56,10 @@ public static class AlertesEndpoints
         if (erreurs.Count > 0)
             return TypedResults.ValidationProblem(erreurs);
 
+        IReadOnlyList<DossierVehicule> dossiers = await depot.ListerDossiersAsync(ct);
+
         // ToList() : la séquence sert deux fois (Count, puis Skip/Take).
-        var lignes = depot.ListerDossiers()
+        var lignes = dossiers                                                      
             .SelectMany(dossier =>
             {
                 SyntheseTco synthese =
@@ -68,7 +69,7 @@ public static class AlertesEndpoints
                              .Select(alerte => (Dossier: dossier, Alerte: alerte));
             })
             .Where(x => filtre is null || x.Alerte.Niveau == filtre.Value)
-            .OrderByDescending(x => x.Alerte.Niveau)                                  // Critique d'abord
+            .OrderByDescending(x => x.Alerte.Niveau)                                  
             .ThenBy(x => x.Dossier.Vehicule.Immatriculation, StringComparer.Ordinal)
             .ThenBy(x => x.Alerte.Code, StringComparer.Ordinal)
             .ToList();

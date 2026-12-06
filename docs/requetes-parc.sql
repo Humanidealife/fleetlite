@@ -22,3 +22,23 @@ JOIN    dbo.Couts     AS c ON c.VehiculeId = v.Id
 GROUP BY v.Id, v.Immatriculation
 ORDER BY Total DESC;
 GO
+
+/* ---------------------------------------------------------------------
+   Q2 — Contrats arrivant à échéance dans les 90 jours.
+   Le prédicat porte sur la colonne NUE : l'index IX_Contrats_DateFin
+   peut être utilisé en recherche de plage.
+   DATEDIFF est autorisé dans le SELECT (calcul d'affichage) ; il serait
+   interdit dans le WHERE sur la colonne indexée.
+   --------------------------------------------------------------------- */
+DECLARE @aujourdhui DATE = '2026-09-04';
+
+SELECT  v.Immatriculation,
+        ct.Loueur,
+        ct.DateFin,
+        DATEDIFF(DAY, @aujourdhui, ct.DateFin) AS JoursRestants
+FROM    dbo.Contrats  AS ct
+JOIN    dbo.Vehicules AS v ON v.Id = ct.VehiculeId
+WHERE   ct.DateFin >= @aujourdhui
+  AND   ct.DateFin <  DATEADD(DAY, 91, @aujourdhui)
+ORDER BY ct.DateFin;
+GO

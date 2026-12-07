@@ -42,3 +42,28 @@ WHERE   ct.DateFin >= @aujourdhui
   AND   ct.DateFin <  DATEADD(DAY, 91, @aujourdhui)
 ORDER BY ct.DateFin;
 GO
+
+/* ---------------------------------------------------------------------
+   Q3 — Coût engagé au kilomètre, sur le DERNIER relevé de chaque véhicule.
+   ROW_NUMBER() dans une CTE est la façon normalisée de répondre à
+   « la dernière ligne de chaque groupe ».
+   --------------------------------------------------------------------- */
+WITH DernierReleve AS
+(
+    SELECT  r.VehiculeId,
+            r.Kilometrage,
+            ROW_NUMBER() OVER (PARTITION BY r.VehiculeId
+                               ORDER BY     r.DateReleve DESC) AS Rang
+    FROM    dbo.RelevesKilometriques AS r
+)
+SELECT TOP (3)
+        v.Immatriculation,
+        d.Kilometrage,
+        SUM(c.Montant)                                        AS CoutsEngages,
+        CAST(SUM(c.Montant) / d.Kilometrage AS DECIMAL(10,4)) AS CoutParKm
+FROM    dbo.Vehicules AS v
+JOIN    DernierReleve AS d ON d.VehiculeId = v.Id AND d.Rang = 1
+JOIN    dbo.Couts     AS c ON c.VehiculeId = v.Id
+GROUP BY v.Id, v.Immatriculation, d.Kilometrage
+ORDER BY CoutParKm DESC;
+GO

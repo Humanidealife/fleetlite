@@ -67,3 +67,74 @@ JOIN    dbo.Couts     AS c ON c.VehiculeId = v.Id
 GROUP BY v.Id, v.Immatriculation, d.Kilometrage
 ORDER BY CoutParKm DESC;
 GO
+
+/* =====================================================================
+   PARTIE B — démonstration d'index. Exécutez chaque bloc séparément
+   (sélection, puis Run Query), dans l'ordre B1, B2, B4. Ne lancez
+   jamais le fichier entier, et terminez toujours par B4.
+   ===================================================================== */
+
+/* ---------------------------------------------------------------------
+   B1 — Générer 200 000 véhicules et contrats fictifs.
+   Sans volume, les deux versions de la requête donnent le même plan :
+   sur trois lignes, SQL Server balaie, et il a raison de le faire.
+   --------------------------------------------------------------------- */
+WITH Nombres AS
+(
+    SELECT TOP (200000) ROW_NUMBER() OVER (ORDER BY (SELECT NULL)) AS n
+    FROM   sys.all_objects AS a CROSS JOIN sys.all_objects AS b
+)
+INSERT INTO dbo.Vehicules
+      (Id, Immatriculation, Marque, Modele, DateMiseEnCirculation, Motorisation)
+SELECT NEWID(),
+       CONCAT(N'ZZ-', FORMAT(n, '000000'), N'-ZZ'),
+       N'Generique', N'Test', '2020-01-01', 20
+FROM   Nombres;
+GO
+
+INSERT INTO dbo.Contrats
+      (VehiculeId, Loueur, DateDebut, DureeMois, LoyerMensuel, KilometrageContractuel)
+SELECT v.Id,
+       N'Loueur Test',
+       DATEADD(DAY, -(ABS(CHECKSUM(NEWID())) % 1500), '2026-09-04'),
+       48, 350.00, 100000
+FROM   dbo.Vehicules AS v
+WHERE  v.Immatriculation LIKE N'ZZ-%'
+  AND  NOT EXISTS (SELECT 1 FROM dbo.Contrats AS c WHERE c.VehiculeId = v.Id);
+GO
+
+/* ---------------------------------------------------------------------
+   B2 — Comparer les deux écritures.
+   VS Code : bouton Enable Actual Plan, puis Run Query (plan réel).
+   SSMS : menu Requête → Inclure le plan d'exécution réel.
+   --------------------------------------------------------------------- */
+SET STATISTICS IO ON;
+SET STATISTICS TIME ON;
+GO
+
+DECLARE @aujourdhui DATE = '2026-09-04';
+
+--  ❌ NON SARGable : la colonne indexée est enveloppée dans DATEDIFF.
+SELECT ct.VehiculeId, ct.Loueur, ct.DateFin
+FROM   dbo.Contrats AS ct
+WHERE  DATEDIFF(DAY, @aujourdhui, ct.DateFin) BETWEEN 0 AND 90;
+
+--  ✅ SARGable : la colonne est nue d'un côté de la comparaison.
+SELECT ct.VehiculeId, ct.Loueur, ct.DateFin
+FROM   dbo.Contrats AS ct
+WHERE  ct.DateFin >= @aujourdhui
+  AND  ct.DateFin <  DATEADD(DAY, 91, @aujourdhui);
+GO
+
+SET STATISTICS IO OFF;
+SET STATISTICS TIME OFF;
+GO
+
+/* ---------------------------------------------------------------------
+   B4 — Nettoyage. À faire AVANT de relancer l'API.
+   --------------------------------------------------------------------- */
+DELETE FROM dbo.Contrats
+WHERE  VehiculeId IN (SELECT Id FROM dbo.Vehicules WHERE Immatriculation LIKE N'ZZ-%');
+
+DELETE FROM dbo.Vehicules WHERE Immatriculation LIKE N'ZZ-%';
+GO

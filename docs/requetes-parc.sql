@@ -69,10 +69,14 @@ ORDER BY CoutParKm DESC;
 GO
 
 /* =====================================================================
-   PARTIE B — démonstration d'index. Exécutez chaque bloc séparément
-   (sélection, puis Run Query), dans l'ordre B1, B2, B4. Ne lancez
+   PARTIE B — démonstration d'index. Exécutez chaque bloc séparément,
+   dans l'ordre B1, B2, B4 : sélectionnez-le à partir de sa ligne
+   USE FleetLite; jusqu'à son dernier GO, puis Run Query. Ne lancez
    jamais le fichier entier, et terminez toujours par B4.
    ===================================================================== */
+
+USE FleetLite;
+GO
 
 /* ---------------------------------------------------------------------
    B1 — Générer 200 000 véhicules et contrats fictifs.
@@ -103,6 +107,9 @@ WHERE  v.Immatriculation LIKE N'ZZ-%'
   AND  NOT EXISTS (SELECT 1 FROM dbo.Contrats AS c WHERE c.VehiculeId = v.Id);
 GO
 
+USE FleetLite;
+GO
+
 /* ---------------------------------------------------------------------
    B2 — Comparer les deux écritures.
    VS Code : bouton Enable Actual Plan, puis Run Query (plan réel).
@@ -128,6 +135,9 @@ GO
 
 SET STATISTICS IO OFF;
 SET STATISTICS TIME OFF;
+GO
+
+USE FleetLite;
 GO
 
 /* ---------------------------------------------------------------------

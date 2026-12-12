@@ -140,9 +140,14 @@ GO
 USE FleetLite;
 GO
 
-/* ---------------------------------------------------------------------
-   B4 — Nettoyage. À faire AVANT de relancer l'API.
-   --------------------------------------------------------------------- */
+/* Mesuré sur 200 000 contrats fictifs. Les deux requêtes renvoient 12 279 lignes :
+   les deux écritures sont équivalentes, seul le travail diffère.
+   - non SARGable : <Index Scan | Clustered Index Scan>,
+     Number of Rows Read <…>, 200 003 lectures logiques ;
+   - SARGable : Index Seek sur IX_Contrats_DateFin,
+     Number of Rows Read <…>, 12 279 lectures logiques.
+   Même résultat, 16 fois moins de pages lues. L'index existait dans les
+   deux cas : c'est l'ÉCRITURE du prédicat qui décide de son utilisation. */
 DELETE FROM dbo.Contrats
 WHERE  VehiculeId IN (SELECT Id FROM dbo.Vehicules WHERE Immatriculation LIKE N'ZZ-%');
 

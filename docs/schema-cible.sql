@@ -7,10 +7,17 @@ CREATE TABLE dbo.Vehicules
     Modele                NVARCHAR(60)  NOT NULL,
     DateMiseEnCirculation DATE          NOT NULL,
     Motorisation          TINYINT       NOT NULL,
-    CONSTRAINT UQ_Vehicules_Immatriculation UNIQUE (Immatriculation),
+    DateSortieParc        DATE          NULL,      -- atelier C : NULL = encore en parc
     -- 0 (NonRenseignee) exclu : une motorisation inconnue n'entre pas en base.
     CONSTRAINT CK_Vehicules_Motorisation CHECK (Motorisation IN (10, 20, 30, 40, 50))
 );
+GO
+
+-- Atelier C : l'immatriculation n'est plus unique que parmi les véhicules en parc.
+-- Cet index unique filtré remplace la contrainte UQ_Vehicules_Immatriculation.
+CREATE UNIQUE INDEX IX_Vehicules_EnParc_Immatriculation
+    ON dbo.Vehicules (Immatriculation)
+    WHERE DateSortieParc IS NULL;
 GO
 
 CREATE TABLE dbo.Contrats

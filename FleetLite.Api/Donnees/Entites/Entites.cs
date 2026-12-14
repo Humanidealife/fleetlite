@@ -10,6 +10,7 @@ public sealed class VehiculeEntite
     public string Modele { get; set; } = string.Empty;
     public DateOnly DateMiseEnCirculation { get; set; }
     public Energie Motorisation { get; set; }
+    public DateOnly? DateSortieParc { get; set; }   // null = encore en parc
 }
 
 public sealed class ContratEntite

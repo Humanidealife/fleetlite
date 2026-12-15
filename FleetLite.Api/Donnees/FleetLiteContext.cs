@@ -22,7 +22,16 @@ public sealed class FleetLiteContext(DbContextOptions<FleetLiteContext> options)
             e.Property(v => v.Marque).HasMaxLength(60).IsRequired();
             e.Property(v => v.Modele).HasMaxLength(60).IsRequired();
             e.Property(v => v.Motorisation).HasConversion<byte>();
-            e.HasIndex(v => v.Immatriculation).IsUnique();
+            // L'index unique du §5.3, désormais filtré : il ne contient que les véhicules
+            // en parc, et l'immatriculation n'est unique que parmi eux.
+            e.HasIndex(v => v.Immatriculation)
+             .IsUnique()
+             .HasDatabaseName("IX_Vehicules_EnParc_Immatriculation")
+             .HasFilter("[DateSortieParc] IS NULL");
+
+            // Filtre global : toutes les requêtes LINQ sur Vehicules l'appliquent,
+            // sans qu'on ait à y penser dans chaque dépôt.
+            e.HasQueryFilter(v => v.DateSortieParc == null);
         });
 
         modelBuilder.Entity<ContratEntite>(e =>

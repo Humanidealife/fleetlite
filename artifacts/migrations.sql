@@ -124,3 +124,40 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261217214335_SortieDeParc'
+)
+BEGIN
+    DROP INDEX [IX_Vehicules_Immatriculation] ON [Vehicules];
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261217214335_SortieDeParc'
+)
+BEGIN
+    ALTER TABLE [Vehicules] ADD [DateSortieParc] date NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261217214335_SortieDeParc'
+)
+BEGIN
+    EXEC(N'CREATE UNIQUE INDEX [IX_Vehicules_EnParc_Immatriculation] ON [Vehicules] ([Immatriculation]) WHERE [DateSortieParc] IS NULL');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261217214335_SortieDeParc'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261217214335_SortieDeParc', N'10.0.15');
+END;
+
+COMMIT;
+GO
+

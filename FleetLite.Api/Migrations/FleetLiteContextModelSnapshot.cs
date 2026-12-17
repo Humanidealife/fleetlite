@@ -141,6 +141,9 @@ namespace FleetLite.Api.Migrations
                     b.Property<DateOnly>("DateMiseEnCirculation")
                         .HasColumnType("date");
 
+                    b.Property<DateOnly?>("DateSortieParc")
+                        .HasColumnType("date");
+
                     b.Property<string>("Immatriculation")
                         .IsRequired()
                         .HasMaxLength(15)
@@ -162,7 +165,9 @@ namespace FleetLite.Api.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("Immatriculation")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasDatabaseName("IX_Vehicules_EnParc_Immatriculation")
+                        .HasFilter("[DateSortieParc] IS NULL");
 
                     b.ToTable("Vehicules", null, t =>
                         {

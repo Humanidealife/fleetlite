@@ -56,3 +56,7 @@ Accept: application/json
 ### Taille de page hors bornes -> 400
 GET {{hote}}/api/v1/alertes?taille=999
 Accept: application/json
+
+### Et le dossier d'un véhicule sorti n'est plus accessible : 404
+GET {{hote}}/api/v1/vehicules/22222222-2222-2222-2222-222222222222/tco
+Accept: application/json
